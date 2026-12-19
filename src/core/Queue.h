@@ -31,7 +31,7 @@ public:
         size_ = 0;
     }
 
-    void enqueue(const T& value) { //add a node to the end of the queue
+    void enqueue(const T& value) {//add a node to the end of the queue
         Node* node = new Node(value);
         if (tail_ == nullptr) {
             head_ = node;
@@ -43,7 +43,7 @@ public:
         ++size_;
     }
 
-    bool dequeue(T& out) { //delete the first element of the queue
+    bool dequeue(T& out) {  //delete the first element of the queue
         if (head_ == nullptr) return false;
         Node* old = head_;
         out = old->data;

@@ -7,9 +7,7 @@ add_executable(Mini_Git
         main.cpp
         src/commands/Init.cpp
         src/commands/AddStatus.cpp
+        src/commands/Stash.cpp
         src/commands/Stubs.cpp
-        src/commands/Commands.h
-        src/core/Types.h
-        src/core/Queue.h
-        src/core/Stack.h
+        src/storage/Storage.cpp
 )
