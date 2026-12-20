@@ -51,4 +51,18 @@ public:
         out = top_->data;
         return true;
     }
+
+    class Iterator {
+        Node* cur_;
+    public:
+        explicit Iterator(Node* node) : cur_(node) {}
+        bool hasNext() const { return cur_ != nullptr; }
+        const T& next() {
+            const T& value = cur_->data;
+            cur_ = cur_->next;
+            return value;
+        }
+    };
+
+    Iterator iterator() const { return Iterator(top_); }
 };

@@ -50,6 +50,13 @@ int main(int argc, char** argv) {
             std::cout << "Usage: minigit stash [pop]\n";
             code = 1;
         }
+    } else if (cmd == "undo") {
+        if (argc != 2) {
+            std::cout << "Usage: minigit undo\n";
+            code = 1;
+        } else {
+            code = cmdUndo();
+        }
     } else if (cmd == "commit") {
         if (argc != 4 || std::string(argv[2]) != "-m") {
             std::cout << "Usage: minigit commit -m \"message\"\n";
@@ -97,6 +104,9 @@ int main(int argc, char** argv) {
         code = 1;
     }
 
-    saveAll();
+    if (!saveAll()) {
+        std::cout << "Error: could not save Mini-Git data.\n";
+        if (code == 0) code = 1;
+    }
     return code;
 }

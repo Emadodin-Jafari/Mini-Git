@@ -54,6 +54,21 @@ public:
         return true;
     }
 
+    bool removeLast(T& out) {
+        if (head_ == nullptr) return false;
+        if (head_ == tail_) return dequeue(out);
+        Node* cur = head_;
+        while (cur->next != tail_) {
+            cur = cur->next;
+        }
+        out = tail_->data;
+        delete tail_;
+        tail_ = cur;
+        tail_->next = nullptr;
+        --size_;
+        return true;
+    }
+
     class Iterator {
         Node* cur_;
     public:

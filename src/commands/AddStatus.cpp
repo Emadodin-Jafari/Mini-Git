@@ -28,6 +28,12 @@ int cmdAdd(const std::string& filename) {
     entry.name = filename;
     entry.size = static_cast<long long>(fs::file_size(filename));
     g_staging.enqueue(entry);
+
+    UndoRecord record;
+    record.type = "add";
+    record.name = filename;
+    g_undo.push(record);
+
     std::cout << "Staged: " << entry.name << " (" << entry.size << " bytes)\n";
     return 0;
 }
