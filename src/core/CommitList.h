@@ -20,7 +20,7 @@ public:
 
     int allocateId() { return nextId_++; }
 
-    void clear() { //delete all commits
+    void clear() {
         while (head_ != nullptr) {
             CommitNode* old = head_;
             head_ = old->next;
@@ -31,7 +31,7 @@ public:
         nextId_ = 1;
     }
 
-    void append(CommitNode* node) { //add a commit to the end of the history list
+    void append(CommitNode* node) {
         if (node == nullptr) return;
         node->next = nullptr;
         if (tail_ == nullptr) {
@@ -42,10 +42,10 @@ public:
             tail_ = node;
         }
         ++size_;
-        if (node->id >= nextId_) nextId_ = node->id + 1; //keep ids unique after loading
+        if (node->id >= nextId_) nextId_ = node->id + 1;
     }
 
-    bool remove(int id) { //find and delete a commit by id
+    bool remove(int id) {
         CommitNode* prev = nullptr;
         CommitNode* cur = head_;
         while (cur != nullptr && cur->id != id) {
@@ -61,7 +61,7 @@ public:
         if (cur == tail_) tail_ = prev;
         delete cur;
         --size_;
-        nextId_ = 1; //count again so new ids stay unique
+        nextId_ = 1;
         CommitNode* scan = head_;
         while (scan != nullptr) {
             if (scan->id >= nextId_) nextId_ = scan->id + 1;
@@ -70,7 +70,7 @@ public:
         return true;
     }
 
-    CommitNode* find(int id) const { //find a commit by id
+    CommitNode* find(int id) const {
         CommitNode* cur = head_;
         while (cur != nullptr) {
             if (cur->id == id) return cur;

@@ -1,19 +1,19 @@
 #include <climits>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include "Commands.h"
 #include "../storage/Storage.h"
 
 namespace fs = std::filesystem;
 
-static bool hasFile(const CommitNode* commit, const std::string& name) { //check if a commit tracks a file
+static CommitFileNode* findCommitFile(const CommitNode* commit, const std::string& name) {
+    if (commit == nullptr) return nullptr;
     CommitFileNode* file = commit->files;
     while (file != nullptr) {
-        if (file->data.name == name) return true;
+        if (file->data.name == name) return file;
         file = file->next;
     }
-    return false;
+    return nullptr;
 }
 
 int cmdCheckout(const std::string& idText) {
@@ -27,24 +27,71 @@ int cmdCheckout(const std::string& idText) {
         std::cout << "Error: commit not found: " << idText << "\n";
         return 1;
     }
-
     CommitNode* previous = g_commits.find(g_headCommit);
 
-    int createdEmpty = 0;
-    CommitFileNode* file = target->files;
-    while (file != nullptr) {
-        if (!fs::exists(file->data.name)) {
-            std::ofstream create(file->data.name);
-            if (!create) {
-                std::cout << "Error: could not create file: " << file->data.name << "\n";
+    Queue<FileEntry>::Iterator staged = g_staging.iterator();
+    while (staged.hasNext()) {
+        const FileEntry& entry = staged.next();
+        CommitFileNode* headFile = findCommitFile(previous, entry.name);
+        if (headFile == nullptr || !fileMatchesObject(entry.name, headFile->data.hash)) {
+            std::cout << "Error: staged changes would be lost. Commit or stash them first.\n";
+            return 1;
+        }
+    }
+
+    if (previous != nullptr) {
+        CommitFileNode* oldFile = previous->files;
+        while (oldFile != nullptr) {
+            if (fs::exists(oldFile->data.name) &&
+                !fileMatchesObject(oldFile->data.name, oldFile->data.hash)) {
+                std::cout << "Error: local changes would be lost. Commit or stash them first.\n";
                 return 1;
             }
-            ++createdEmpty;
+            oldFile = oldFile->next;
+        }
+    }
+
+    CommitFileNode* file = target->files;
+    while (file != nullptr) {
+        if (!objectExists(file->data.hash)) {
+            std::cout << "Error: file content is missing for: " << file->data.name << "\n";
+            return 1;
+        }
+        if (findCommitFile(previous, file->data.name) == nullptr &&
+            fs::exists(file->data.name) &&
+            !fileMatchesObject(file->data.name, file->data.hash)) {
+            std::cout << "Error: local file would be overwritten: " << file->data.name << "\n";
+            return 1;
         }
         file = file->next;
     }
 
-    g_staging.clear(); //staging now matches the files of the target commit
+    if (previous != nullptr) {
+        CommitFileNode* oldFile = previous->files;
+        while (oldFile != nullptr) {
+            if (findCommitFile(target, oldFile->data.name) == nullptr &&
+                fs::exists(oldFile->data.name)) {
+                std::error_code ec;
+                fs::remove(oldFile->data.name, ec);
+                if (ec) {
+                    std::cout << "Error: could not remove file: " << oldFile->data.name << "\n";
+                    return 1;
+                }
+            }
+            oldFile = oldFile->next;
+        }
+    }
+
+    file = target->files;
+    while (file != nullptr) {
+        if (!restoreObject(file->data.hash, file->data.name)) {
+            std::cout << "Error: could not restore file: " << file->data.name << "\n";
+            return 1;
+        }
+        file = file->next;
+    }
+
+    g_staging.clear();
     file = target->files;
     while (file != nullptr) {
         FileEntry entry = file->data;
@@ -55,23 +102,21 @@ int cmdCheckout(const std::string& idText) {
         file = file->next;
     }
 
-    recordHeadCommit(target->id);
-
-    std::cout << "HEAD is now at commit " << target->id << " on branch " << g_currentBranch
-              << ": " << target->message << "\n";
-    if (createdEmpty > 0) {
-        std::cout << "Note: file contents are not stored, so " << createdEmpty
-                  << " missing file(s) were created empty.\n";
-    }
-    if (previous != nullptr) {
-        CommitFileNode* oldFile = previous->files;
-        while (oldFile != nullptr) {
-            if (!hasFile(target, oldFile->data.name) && fs::exists(oldFile->data.name)) {
-                std::cout << "Note: " << oldFile->data.name
-                          << " exists but is not part of this commit.\n";
-            }
-            oldFile = oldFile->next;
+    g_headCommit = target->id;
+    g_undo.clear();
+    for (const fs::directory_entry& item : fs::directory_iterator(".minigit")) {
+        if (item.path().filename().string().compare(0, 12, "undo_commit_") == 0) {
+            std::error_code ec;
+            fs::remove(item.path(), ec);
         }
+    }
+
+    if (isHeadDetached()) {
+        std::cout << "HEAD is now at commit " << target->id << " (detached HEAD): "
+                  << target->message << "\n";
+    } else {
+        std::cout << "HEAD is now at commit " << target->id << " on branch " << g_currentBranch
+                  << ": " << target->message << "\n";
     }
     return 0;
 }

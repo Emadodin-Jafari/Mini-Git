@@ -23,11 +23,13 @@ int cmdStatus();
 int cmdStash();
 int cmdStashPop();
 bool restoreStash(int id);
+bool restoreUndoneStash(int id);
 bool restoreOverwritten(int id);
+bool stashCounts(int id, int& total, int& staged);
 
 int cmdUndo();
 
-int cmdCommit(const std::string& msg, FileEntry* files, int n);
+int cmdCommit(const std::string& msg);
 int cmdBranch(const std::string& name);
 int cmdCheckout(const std::string& id);
 int cmdLog(const std::string& option);
@@ -36,3 +38,4 @@ int cmdGc();
 
 void normalizeHead();
 void recordHeadCommit(int id);
+bool isHeadDetached();

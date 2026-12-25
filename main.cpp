@@ -62,7 +62,7 @@ int main(int argc, char** argv) {
             std::cout << "Usage: minigit commit -m \"message\"\n";
             code = 1;
         } else {
-            code = cmdCommit(argv[3], nullptr, 0);
+            code = cmdCommit(argv[3]);
         }
     } else if (cmd == "branch") {
         if (argc == 2) {

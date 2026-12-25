@@ -5,7 +5,7 @@ BranchList g_branches;
 std::string g_currentBranch;
 int g_headCommit = 0;
 
-static bool isValidBranchName(const std::string& name) { //branch names must not contain separators or spaces
+static bool isValidBranchName(const std::string& name) {
     if (name.empty()) return false;
     for (size_t i = 0; i < name.size(); ++i) {
         char c = name[i];
@@ -14,7 +14,7 @@ static bool isValidBranchName(const std::string& name) { //branch names must not
     return true;
 }
 
-void normalizeHead() { //make sure the repo always has a branch and a valid current branch
+void normalizeHead() {
     if (g_branches.isEmpty()) {
         g_branches.append(new BranchNode("master", 0));
     }
@@ -25,13 +25,20 @@ void normalizeHead() { //make sure the repo always has a branch and a valid curr
     }
 }
 
-void recordHeadCommit(int id) { //move HEAD and the current branch to a commit
-    g_headCommit = id;
+void recordHeadCommit(int id) {
     BranchNode* branch = g_branches.find(g_currentBranch);
-    if (branch != nullptr) branch->commitId = id;
+    bool attached = (branch != nullptr && branch->commitId == g_headCommit);
+    g_headCommit = id;
+    if (attached) branch->commitId = id;
 }
 
-static void sortNames(std::string* names, int count) { //insertion sort on branch names
+bool isHeadDetached() {
+    BranchNode* branch = g_branches.find(g_currentBranch);
+    if (branch == nullptr) return true;
+    return branch->commitId != g_headCommit;
+}
+
+static void sortNames(std::string* names, int count) {
     for (int i = 1; i < count; ++i) {
         std::string key = names[i];
         int j = i - 1;
@@ -43,7 +50,7 @@ static void sortNames(std::string* names, int count) { //insertion sort on branc
     }
 }
 
-static int listBranches() { //print all branch names in alphabetical order
+static int listBranches() {
     int count = g_branches.size();
     std::string* names = new std::string[count];
     int filled = 0;
@@ -52,9 +59,14 @@ static int listBranches() { //print all branch names in alphabetical order
         names[filled++] = it.next()->name;
     }
     sortNames(names, count);
+    bool detached = isHeadDetached();
     for (int i = 0; i < count; ++i) {
         BranchNode* branch = g_branches.find(names[i]);
-        std::cout << (branch->name == g_currentBranch ? "* " : "  ") << branch->name << '\n';
+        bool current = !detached && branch->name == g_currentBranch;
+        std::cout << (current ? "* " : "  ") << branch->name << '\n';
+    }
+    if (detached) {
+        std::cout << "HEAD detached at commit " << g_headCommit << '\n';
     }
     delete[] names;
     return 0;
@@ -71,6 +83,13 @@ int cmdBranch(const std::string& name) {
         return 1;
     }
     g_branches.append(new BranchNode(name, g_headCommit));
+
+    UndoRecord undo;
+    undo.type = "branch";
+    undo.name = name;
+    undo.id = g_headCommit;
+    g_undo.push(undo);
+
     std::cout << "Created branch " << name << " at commit " << g_headCommit << "\n";
     return 0;
 }

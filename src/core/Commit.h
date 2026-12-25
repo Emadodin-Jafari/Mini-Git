@@ -22,7 +22,7 @@ struct CommitNode {
     CommitNode& operator=(const CommitNode&) = delete;
     ~CommitNode() { clearFiles(); }
 
-    void addFile(const FileEntry& entry) { //add a file to the end of the commit file list
+    void addFile(const FileEntry& entry) {
         CommitFileNode* node = new CommitFileNode(entry);
         if (files == nullptr) {
             files = node;
@@ -36,7 +36,7 @@ struct CommitNode {
         ++fileCount;
     }
 
-    void clearFiles() { //delete all file nodes of this commit
+    void clearFiles() {
         while (files != nullptr) {
             CommitFileNode* old = files;
             files = old->next;

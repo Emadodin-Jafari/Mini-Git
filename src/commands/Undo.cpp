@@ -1,5 +1,9 @@
+#include <filesystem>
 #include <iostream>
 #include "Commands.h"
+#include "../storage/Storage.h"
+
+namespace fs = std::filesystem;
 
 Stack<UndoRecord> g_undo;
 
@@ -39,8 +43,7 @@ int cmdUndo() {
             std::cout << "Error: undo history does not match the stash stack.\n";
             return 1;
         }
-        if (!restoreStash(record.id)) {
-            std::cout << "Error: stash files are missing for id " << record.id << ".\n";
+        if (!restoreUndoneStash(record.id)) {
             return 1;
         }
         g_stash.pop(top);
@@ -55,19 +58,65 @@ int cmdUndo() {
             return 1;
         }
         if (!restoreOverwritten(record.id)) {
-            std::cout << "Error: stash files are missing for id " << record.id << ".\n";
             return 1;
         }
         FileEntry removed;
         for (int i = 0; i < record.count; ++i) {
             g_staging.removeLast(removed);
         }
+        int total = 0;
+        int staged = 0;
+        if (!stashCounts(record.id, total, staged)) {
+            total = record.count;
+            staged = record.count;
+        }
         StashRecord restored;
         restored.id = record.id;
-        restored.count = record.count;
+        restored.count = total;
+        restored.stagedCount = staged;
         g_stash.push(restored);
         g_undo.pop(record);
         std::cout << "Undid stash pop " << record.id << "\n";
+        return 0;
+    }
+
+    if (record.type == "commit") {
+        CommitNode* commit = g_commits.find(record.id);
+        if (commit == nullptr) {
+            std::cout << "Error: undo history does not match the commit history.\n";
+            return 1;
+        }
+        if (record.name.empty() || !fs::exists(record.name)) {
+            std::cout << "Error: missing staging snapshot for commit " << record.id << ".\n";
+            return 1;
+        }
+        int parentId = (commit->parent != nullptr) ? commit->parent->id : 0;
+        loadQueue(g_staging, record.name);
+        if (g_staging.isEmpty()) {
+            std::cout << "Error: undo history does not match the staging area.\n";
+            return 1;
+        }
+        g_commits.remove(record.id);
+        recordHeadCommit(parentId);
+        g_undo.pop(record);
+        std::error_code ec;
+        fs::remove(record.name, ec);
+        std::cout << "Undid commit " << record.id << "\n";
+        return 0;
+    }
+
+    if (record.type == "branch") {
+        if (g_branches.find(record.name) == nullptr) {
+            std::cout << "Error: undo history does not match the branch list.\n";
+            return 1;
+        }
+        if (record.name == g_currentBranch) {
+            std::cout << "Error: undo history does not match the branch list.\n";
+            return 1;
+        }
+        g_branches.remove(record.name);
+        g_undo.pop(record);
+        std::cout << "Undid branch: " << record.name << "\n";
         return 0;
     }
 

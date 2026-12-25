@@ -1,7 +1,7 @@
 #include <iostream>
 #include "Commands.h"
 
-static int indexOf(CommitNode** nodes, int count, CommitNode* node) { //find the position of a commit in the array
+static int indexOf(CommitNode** nodes, int count, CommitNode* node) {
     for (int i = 0; i < count; ++i) {
         if (nodes[i] == node) return i;
     }
@@ -25,7 +25,6 @@ int cmdGc() {
         ++filled;
     }
 
-    //every commit on a branch path, from the branch tip back to the first commit, is reachable
     BranchList::Iterator branchIt = g_branches.iterator();
     while (branchIt.hasNext()) {
         int id = branchIt.next()->commitId;
@@ -36,6 +35,15 @@ int cmdGc() {
             if (index >= 0) reachable[index] = true;
             id = (node->parent != nullptr) ? node->parent->id : 0;
         }
+    }
+
+    int headId = g_headCommit;
+    while (headId > 0) {
+        CommitNode* node = g_commits.find(headId);
+        if (node == nullptr) break;
+        int index = indexOf(nodes, filled, node);
+        if (index >= 0) reachable[index] = true;
+        headId = (node->parent != nullptr) ? node->parent->id : 0;
     }
 
     int removed = 0;

@@ -2,12 +2,12 @@
 #include <iostream>
 #include "Commands.h"
 
-static bool comesFirst(const CommitNode* a, const CommitNode* b) { //newer commits come first
+static bool comesFirst(const CommitNode* a, const CommitNode* b) {
     if (a->timestamp != b->timestamp) return a->timestamp > b->timestamp;
     return a->id > b->id;
 }
 
-static void mergeSort(CommitNode** items, CommitNode** temp, int left, int right) { //merge sort on commit pointers
+static void mergeSort(CommitNode** items, CommitNode** temp, int left, int right) {
     if (right - left < 2) return;
     int mid = left + (right - left) / 2;
     mergeSort(items, temp, left, mid);
