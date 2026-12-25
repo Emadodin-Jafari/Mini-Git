@@ -19,6 +19,11 @@ int cmdInit() {
     std::ofstream staging(".minigit/staging.txt");
     std::ofstream stash(".minigit/stash.txt");
     std::ofstream undo(".minigit/undo.txt");
+    std::ofstream commits(".minigit/commits.txt");
+    std::ofstream branches(".minigit/branches.txt");
+    branches << "B|master|0\n";
+    std::ofstream head(".minigit/head.txt");
+    head << "master|0\n";
     std::cout << "Initialized empty Mini-Git repository in .minigit\n";
     return 0;
 }

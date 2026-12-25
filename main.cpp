@@ -65,11 +65,13 @@ int main(int argc, char** argv) {
             code = cmdCommit(argv[3], nullptr, 0);
         }
     } else if (cmd == "branch") {
-        if (argc != 3) {
-            std::cout << "Usage: minigit branch <name>\n";
-            code = 1;
-        } else {
+        if (argc == 2) {
+            code = cmdBranch("");
+        } else if (argc == 3) {
             code = cmdBranch(argv[2]);
+        } else {
+            std::cout << "Usage: minigit branch [name]\n";
+            code = 1;
         }
     } else if (cmd == "checkout") {
         if (argc != 3) {
