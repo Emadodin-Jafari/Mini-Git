@@ -6,7 +6,7 @@
 
 namespace fs = std::filesystem;
 
-static CommitFileNode* findCommitFile(const CommitNode* commit, const std::string& name) {
+static CommitFileNode* findCommitFile(const CommitNode* commit, const std::string& name) { //searching for a file in commit
     if (commit == nullptr) return nullptr;
     CommitFileNode* file = commit->files;
     while (file != nullptr) {
@@ -66,7 +66,7 @@ int cmdCheckout(const std::string& idText) {
         file = file->next;
     }
 
-    if (previous != nullptr) {
+    if (previous != nullptr) {//Removing files that were present in the previous commit but are not in the target commit
         CommitFileNode* oldFile = previous->files;
         while (oldFile != nullptr) {
             if (findCommitFile(target, oldFile->data.name) == nullptr &&

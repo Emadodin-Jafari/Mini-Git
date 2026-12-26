@@ -25,20 +25,20 @@ void normalizeHead() {
     }
 }
 
-void recordHeadCommit(int id) {
+void recordHeadCommit(int id) { //updating commit id
     BranchNode* branch = g_branches.find(g_currentBranch);
     bool attached = (branch != nullptr && branch->commitId == g_headCommit);
     g_headCommit = id;
     if (attached) branch->commitId = id;
 }
 
-bool isHeadDetached() {
+bool isHeadDetached() { //It checks whether the HEAD points to a commit rather than a branch.
     BranchNode* branch = g_branches.find(g_currentBranch);
     if (branch == nullptr) return true;
     return branch->commitId != g_headCommit;
 }
 
-static void sortNames(std::string* names, int count) {
+static void sortNames(std::string* names, int count) { //sorting files name by insertion sort
     for (int i = 1; i < count; ++i) {
         std::string key = names[i];
         int j = i - 1;
@@ -50,7 +50,7 @@ static void sortNames(std::string* names, int count) {
     }
 }
 
-static int listBranches() {
+static int listBranches() { //show all branches
     int count = g_branches.size();
     std::string* names = new std::string[count];
     int filled = 0;
@@ -72,7 +72,7 @@ static int listBranches() {
     return 0;
 }
 
-int cmdBranch(const std::string& name) {
+int cmdBranch(const std::string& name) { //making a branch
     if (name.empty()) return listBranches();
     if (!isValidBranchName(name)) {
         std::cout << "Error: branch name must not be empty or contain '|' or spaces.\n";

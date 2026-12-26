@@ -1,0 +1,14 @@
+add_executable(MiniGitTests
+        test_core.cpp
+        ../src/commands/Init.cpp
+        ../src/commands/AddStatus.cpp
+        ../src/commands/Stash.cpp
+        ../src/commands/Undo.cpp
+        ../src/commands/Commit.cpp
+        ../src/commands/Branch.cpp
+        ../src/commands/Checkout.cpp
+        ../src/commands/Gc.cpp
+        ../src/commands/Log.cpp
+        ../src/commands/LsFiles.cpp
+        ../src/storage/Storage.cpp
+)

@@ -17,3 +17,5 @@ add_executable(Mini_Git
         src/commands/LsFiles.cpp
         src/storage/Storage.cpp
 )
+
+add_subdirectory(tests)

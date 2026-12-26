@@ -12,7 +12,7 @@ static fs::path stashDir(int id) {
     return fs::path(".minigit/stash") / std::to_string(id);
 }
 
-static int nextStashId() {
+static int nextStashId() { //creating id for next stash
     int maxId = 0;
     if (fs::exists(".minigit/stash")) {
         for (const fs::directory_entry& item : fs::directory_iterator(".minigit/stash")) {
@@ -53,7 +53,7 @@ static bool isStaged(const std::string& name) {
     return false;
 }
 
-static CommitFileNode* findHeadFile(const std::string& name) {
+static CommitFileNode* findHeadFile(const std::string& name) { //find a file in head commit
     CommitNode* head = g_commits.find(g_headCommit);
     if (head == nullptr) return nullptr;
     CommitFileNode* file = head->files;
